@@ -1,0 +1,3 @@
+.env
+.dedup.json
+node_modules/
