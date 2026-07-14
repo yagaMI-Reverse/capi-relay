@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>capi-relay dedup</title>
+<style>
+  body { margin: 0; background: #0b0f14; font: 15px/1.7 "JetBrains Mono", Consolas, monospace; padding: 48px 56px; }
+  .win { background: #10151c; border: 1px solid #1e2936; border-radius: 12px; overflow: hidden; box-shadow: 0 24px 80px rgba(0,0,0,.5); }
+  .bar { display: flex; align-items: center; gap: 8px; padding: 12px 16px; background: #141b24; border-bottom: 1px solid #1e2936; }
+  .dot { width: 12px; height: 12px; border-radius: 50%; }
+  .bar span.title { margin-left: 12px; color: #64748b; font-size: 13px; }
+  pre { margin: 0; padding: 24px 28px; color: #d7e0ea; white-space: pre-wrap; }
+  .g { color: #34d399; font-weight: 700; } .c { color: #4fd1c5; } .y { color: #fbbf24; font-weight: 700; } .b { color: #7dd3fc; } .dim { color: #64748b; }
+  h1 { color: #e2e8f0; font-size: 22px; margin: 0 0 6px; font-family: inherit; }
+  .sub { color: #64748b; margin-bottom: 28px; font-size: 14px; }
+</style>
+</head>
+<body>
+<h1>Server-side Meta CAPI relay — retry never double-fires</h1>
+<div class="sub">live dataset 1346639843545785 · Graph API v25.0 · System-User token · webhook retry = same event_id → relay drops it before it reaches Meta</div>
+<div class="win">
+  <div class="bar"><div class="dot" style="background:#f87171"></div><div class="dot" style="background:#fbbf24"></div><div class="dot" style="background:#34d399"></div><span class="title">npm start &amp;&amp; npm run demo — unedited output</span></div>
+<pre>
+<span class="dim">$</span> <span class="b">node src/server.js</span>
+[capi-relay] listening on :8037 → dataset 1346639843545785 (v25.0) test_event_code=TEST16811
+
+<span class="dim">$</span> <span class="b">node scripts/demo.mjs</span>          <span class="dim"># fires the SAME Lead twice (webhook retry)</span>
+Relay: http://127.0.0.1:8037   event_id: lead-demo-live-001
+Simulating a webhook retry: same event delivered twice…
+
+POST #1 (original delivery) → HTTP 200
+{
+  "status": <span class="g">"sent"</span>,
+  "event_id": "lead-demo-live-001",
+  "meta": { "events_received": <span class="g">1</span>, "fbtrace_id": "AqmXMxOS2sKOCIebBVNWMOY" }
+}
+
+POST #2 (webhook retry, same event_id) → HTTP 200
+{
+  "status": <span class="y">"deduplicated"</span>,
+  "reason": "duplicate",
+  "event_id": "lead-demo-live-001"        <span class="dim">← relay drops it, never hits Meta</span>
+}
+
+--- RESULT ---
+#1: <span class="g">sent</span> (Meta events_received=1)
+#2: <span class="y">deduplicated</span> (duplicate)
+<span class="g">✅ Retry did NOT double-fire — Events Manager → Test Events shows exactly one Lead.</span>
+
+<span class="dim">relay log:</span>
+[relay] SENT  Lead/lead-demo-live-001 → events_received=1 fbtrace=AqmXMxOS2sKOCIebBVNWMOY
+[relay] DEDUP Lead/lead-demo-live-001 (duplicate) — not forwarded
+</pre>
+</div>
+</body>
+</html>

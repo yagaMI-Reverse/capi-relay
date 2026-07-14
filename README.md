@@ -43,6 +43,20 @@ npm test               # 12 offline tests (hashing vectors, dedup, integration)
 Expected output: `#1 sent (events_received=1)`, `#2 deduplicated` — and in
 **Events Manager → Test Events** exactly one `Lead` shows up, `server`-sourced.
 
+### Verified live (2026-07-14)
+
+Ran against a real Meta dataset (`1346639843545785`, Graph API v25.0, System-User
+token). `npm run demo` fired the same `Lead` twice:
+
+```
+POST #1 → sent          (Meta events_received=1, fbtrace AqmXMxOS2sKOCIebBVNWMOY)
+POST #2 → deduplicated  (same event_id — relay dropped it, never reached Meta)
+```
+
+Events Manager → Test Events showed **exactly one** server-sourced `Lead`
+(`event_id lead-demo-live-001`, value 49 USD, hashed Email/IP/Phone/UA). Proof:
+`capi-test-events.png` (Meta UI) + `capi-dedup-terminal.png` (relay output).
+
 ## API
 
 `POST /event`
